@@ -266,7 +266,9 @@ function start(kept) {
   if (!window.THREE) { $('msg').hidden = false; $('play').hidden = true; return; }
   paintBlocks();
   const view = $('view');
-  const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true }); }
+  catch (e) { $('msg').textContent = 'This browser cannot show 3D. Close other tabs, turn on graphics acceleration in the browser settings, or try another browser.'; $('msg').hidden = false; $('play').hidden = true; return; }
   let sharp = Math.min(devicePixelRatio, 2); // drops on a slow device, see frame()
   renderer.setPixelRatio(sharp);
   const scene = new THREE.Scene();
@@ -1124,7 +1126,8 @@ function start(kept) {
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); } catch (e) {}
   }
   let playing = false;
-  $('play').addEventListener('click', () => { wake(); playing = true; document.body.classList.remove('home'); sfx.star(); });
+  // pointerup as well: the browser drops the click when a small finger slides during the press
+  for (const t of ['pointerup', 'click']) $('play').addEventListener(t, () => { if (playing) return wake(); wake(); playing = true; document.body.classList.remove('home'); sfx.star(); });
 
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);
