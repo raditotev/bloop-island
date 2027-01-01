@@ -261,14 +261,23 @@ function makeWorld() {
   }
 }
 
+/* If the game cannot start, try twice more from scratch, then say what went wrong instead of leaving a dead button. */
+function failed(e) {
+  let n = 9; try { n = +sessionStorage.getItem('bloop-tries') || 0; sessionStorage.setItem('bloop-tries', n + 1); } catch (x) {}
+  if (n < 2) { setTimeout(() => location.reload(), 600); return; }
+  try { sessionStorage.removeItem('bloop-tries'); } catch (x) {}
+  document.body.classList.add('home'); $('play').hidden = true; $('play').style.display = 'none'; $('msg').hidden = false;
+  $('msg').textContent = 'The game could not start. Close other tabs and apps, then open it again. (' + (e && e.message || e) + ')';
+}
+function begin(kept) { try { start(kept); setTimeout(() => { try { sessionStorage.removeItem('bloop-tries'); } catch (x) {} }, 20000); } catch (e) { failed(e); } }
+
 /* ---------- game ---------- */
 function start(kept) {
   if (!window.THREE) { $('msg').hidden = false; $('play').hidden = true; return; }
   paintBlocks();
   const view = $('view');
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true }); }
-  catch (e) { $('msg').textContent = 'This browser cannot show 3D. Close other tabs, turn on graphics acceleration in the browser settings, or try another browser.'; $('msg').hidden = false; $('play').hidden = true; return; }
+  const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true });
+  view.addEventListener('webglcontextlost', e => { e.preventDefault(); if (playing) save(); failed(new Error('graphics stopped')); });
   let sharp = Math.min(devicePixelRatio, 2); // drops on a slow device, see frame()
   renderer.setPixelRatio(sharp);
   const scene = new THREE.Scene();
@@ -894,9 +903,9 @@ function start(kept) {
   function showName() { $('petName').textContent = petName; if ($('name').value !== petName) $('name').value = petName; }
 
   /* saving */
-  let saveTimer = 0;
+  let saveTimer = 0, loaded = false; // never save before the old island is read, or a failed start would wipe it
   const pack = () => ({ w: Object.fromEntries([...chunks.values()].filter(c => coded(c) !== PLAIN).map(c => [c.x / CH + ',' + c.z / CH, coded(c)])), n: petName, p: [me.x, me.y, me.z, me.yaw, me.pitch], s: stars.map(s => [s.position.x, s.position.z]), c: bank, o: owned, r: worn, d: done, j: job && { i: job.i, c: job.c }, f: items.map(t => [t.k, t.x, t.y, t.z, t.r]) });
-  function save() { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch (e) {} }
+  function save() { clearTimeout(saveTimer); saveTimer = 0; if (!loaded) return; try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch (e) {} }
   function saveSoon() { if (!saveTimer) saveTimer = setTimeout(save, 600); }
   function load() {
     let d = null;
@@ -1185,11 +1194,11 @@ function start(kept) {
     const glow = .7 + Math.sin(clock * 4) * .15; for (const m of ghostMats) m.opacity = glow;
     renderer.render(scene, camera);
   }
-  if (!load()) fresh();
+  const had = load(); loaded = true; if (!had) fresh();
   portrait();
   requestAnimationFrame(frame);
 }
-if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+if (window.claude?.hot?.ready) window.claude.hot.ready(begin); else begin(window.claude?.hot?.data ?? {});
 navigator.serviceWorker?.register('sw.js').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 }
