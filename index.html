@@ -1199,7 +1199,7 @@ function start(kept) {
   requestAnimationFrame(frame);
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(begin); else begin(window.claude?.hot?.data ?? {});
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+navigator.serviceWorker?.register('sw.js?v=2').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 }
 </script>
