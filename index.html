@@ -121,7 +121,12 @@ button.side{position:absolute;top:84px;width:88px;height:88px;border-radius:26px
 
 <script src="three.min.js"></script>
 <script>
-{
+// Show any script error instead of leaving a dead button
+window.onerror = function (m, f, line) { if (document.body.className === 'home') { var b = document.getElementById('msg'); b.hidden = false; b.textContent = 'The game could not start. (' + m + ', line ' + line + ')'; document.getElementById('play').style.display = 'none'; } };
+</script>
+<script>
+// A function, not a bare block: Safari before 17 makes functions in a bare block global, where top() clashes with window.top and nothing runs
+(() => {
 const $ = id => document.getElementById(id);
 const N = 40, H = 64, CH = 10, SEA = 3.7, KEY = 'bloop-island-1', GOAL = 10;
 const CORAL = 1, HONEY = 2, PLUM = 3, STRIPE = 4, TEAL = 5, BUBBLE = 6, CLOUD = 7, LAMP = 8, BASE = 9, RAIL = 10, FURN = 11, GLASS = 12;
@@ -1201,7 +1206,7 @@ function start(kept) {
 if (window.claude?.hot?.ready) window.claude.hot.ready(begin); else begin(window.claude?.hot?.data ?? {});
 navigator.serviceWorker?.register('sw.js?v=2').catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
-}
+})();
 </script>
 </body>
 </html>
